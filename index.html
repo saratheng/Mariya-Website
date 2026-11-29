@@ -33,6 +33,14 @@
         </div>
       </div>
     </div>
+
+    <!-- Admin View Counter Bar -->
+    <div id="admin-views-bar" class="hidden mt-2 text-xs text-gray-600 bg-gray-50 border rounded py-1 px-2 flex items-center justify-center gap-1.5">
+      <i class="fa-solid fa-eye text-blue-600"></i>
+      <span>ចំនួនចូលមើលសរុប:</span>
+      <strong id="total-views-count" class="text-blue-700">0</strong>
+      <span>ដង</span>
+    </div>
     
     <nav class="flex justify-between items-center text-xs mt-4 pt-2 border-t font-semibold text-gray-700">
       <button onclick="filterCategory('all')" id="cat-all" class="text-blue-600 underline font-bold">ទាំងអស់</button>
@@ -99,7 +107,7 @@
   <!-- Firebase SDK & Script -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getDatabase, ref, onValue, push, set, remove, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    import { getDatabase, ref, onValue, push, set, remove, update, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
     const firebaseConfig = {
@@ -132,15 +140,42 @@
     let touchStartX = 0;
     let touchEndX = 0;
 
+    // រាប់ចំនួនចូលមើល ១ ដងក្នុង ១ Tab/Session (ប្រើ sessionStorage)
+    const viewsRef = ref(db, 'stats/views');
+    const sessionKey = 'mariya_view_counted';
+    if (!sessionStorage.getItem(sessionKey)) {
+      runTransaction(viewsRef, (currentViews) => {
+        return (currentViews || 0) + 1;
+      }).then((result) => {
+        if (result.committed) {
+          sessionStorage.setItem(sessionKey, '1');
+        }
+      }).catch((err) => {
+        console.error("Failed to increment views:", err);
+      });
+    }
+
+    // តាមដានតួលេខចំនួនចូលមើលសម្រាប់បង្ហាញឱ្យ Admin ឃើញ
+    onValue(viewsRef, (snapshot) => {
+      const count = snapshot.val() || 0;
+      const countElem = document.getElementById("total-views-count");
+      if (countElem) {
+        countElem.innerText = count.toLocaleString();
+      }
+    });
+
     onAuthStateChanged(auth, (user) => {
+      const viewsBar = document.getElementById("admin-views-bar");
       if (user) {
         window.isAdmin = true;
         document.getElementById("auth-btn").innerText = "Logout (Admin)";
         document.getElementById("auth-btn").className = "bg-red-600 text-white px-2 py-1 rounded";
+        if (viewsBar) viewsBar.classList.remove("hidden");
       } else {
         window.isAdmin = false;
         document.getElementById("auth-btn").innerText = "Login";
         document.getElementById("auth-btn").className = "bg-blue-600 text-white px-2 py-1 rounded";
+        if (viewsBar) viewsBar.classList.add("hidden");
       }
       renderProducts();
     });
