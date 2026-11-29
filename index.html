@@ -180,20 +180,39 @@
       renderProducts();
     });
 
+    function sortProductsList(list) {
+      // រៀបចំលំដាប់ដំបូងតាម ID (ថ្មីនៅលើ) ដើម្បីកំណត់លេខ sortOrder លំនាំដើមឱ្យមានលំដាប់ច្បាស់លាស់
+      const byDefaultId = [...list].sort((a, b) => b.id.localeCompare(a.id));
+      byDefaultId.forEach((item, idx) => {
+        if (typeof item.sortOrder !== "number") {
+          item.sortOrder = idx;
+        }
+      });
+
+      // តម្រៀបតាម sortOrder ពីតូចទៅធំ (តូចជាងនៅខាងលើគេ)
+      return [...list].sort((a, b) => {
+        if (a.sortOrder !== b.sortOrder) {
+          return a.sortOrder - b.sortOrder;
+        }
+        return b.id.localeCompare(a.id);
+      });
+    }
+
     const productsRef = ref(db, 'products');
     onValue(productsRef, (snapshot) => {
       const data = snapshot.val();
-      productsList = [];
+      let tempList = [];
       if (data) {
         Object.keys(data).forEach(key => {
           let item = { id: key, ...data[key] };
           if (!item.images) {
             item.images = item.image ? [item.image] : ["https://via.placeholder.com/150"];
           }
-          productsList.push(item);
+          tempList.push(item);
         });
-
-        productsList.sort((a, b) => b.id.localeCompare(a.id));
+        productsList = sortProductsList(tempList);
+      } else {
+        productsList = [];
       }
 
       const isAnyUploading = Object.values(window.isUploadingMap).some(status => status === true);
@@ -201,6 +220,49 @@
         renderProducts();
       }
     });
+
+    // មុខងាររំកិល Product ឡើងលើ ឬ ចុះក្រោម សម្រាប់ Admin
+    window.moveProduct = async function(productId, direction) {
+      if (!window.isAdmin) return;
+      if (Object.values(window.isUploadingMap).some(s => s === true)) {
+        alert("សូមរង់ចាំការ Upload រូបភាពឱ្យរួចរាល់សិន!");
+        return;
+      }
+
+      const visibleList = window.currentCategory === "all"
+        ? productsList
+        : productsList.filter(p => p.category === window.currentCategory);
+
+      const currentIndex = visibleList.findIndex(p => p.id === productId);
+      if (currentIndex === -1) return;
+
+      const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+      if (targetIndex < 0 || targetIndex >= visibleList.length) return;
+
+      const currentItem = visibleList[currentIndex];
+      const targetItem = visibleList[targetIndex];
+
+      // កំណត់លំដាប់ជាក់ស្តែងសម្រាប់រាល់ item ក្នុងបញ្ជីបច្ចុប្បន្ន ដើម្បីកុំឱ្យមានលេខជាន់គ្នា
+      const orderedIds = visibleList.map(p => p.id);
+      const temp = orderedIds[currentIndex];
+      orderedIds[currentIndex] = orderedIds[targetIndex];
+      orderedIds[targetIndex] = temp;
+
+      // រក្សា base sortOrder នៃ group ដែលកំពុងបង្ហាញ
+      const minOrder = Math.min(...visibleList.map(p => p.sortOrder ?? 0));
+      const updatesObj = {};
+      orderedIds.forEach((id, idx) => {
+        const newOrder = minOrder + idx;
+        updatesObj[`products/${id}/sortOrder`] = newOrder;
+      });
+
+      try {
+        await update(ref(db), updatesObj);
+      } catch (err) {
+        console.error("Failed to reorder products:", err);
+        alert("មិនអាចរំកិលលំដាប់បានទេ!");
+      }
+    };
 
     window.filterCategory = function(cat) {
       if (Object.values(window.isUploadingMap).some(s => s === true)) {
@@ -231,7 +293,7 @@
 
       const filtered = window.currentCategory === "all" ? productsList : productsList.filter(p => p.category === window.currentCategory);
 
-      filtered.forEach((p) => {
+      filtered.forEach((p, idx) => {
         const images = p.images && p.images.length > 0 ? p.images : ["https://via.placeholder.com/150"];
         if (window.activeImgIndices[p.id] === undefined || window.activeImgIndices[p.id] >= images.length) {
           window.activeImgIndices[p.id] = 0;
@@ -240,15 +302,18 @@
         const currentImgSrc = images[activeIdx];
         const isCardUploading = window.isUploadingMap[p.id] || false;
 
+        const isFirst = idx === 0;
+        const isLast = idx === filtered.length - 1;
+
         let thumbnailsHTML = '';
         if (images.length > 1) {
           thumbnailsHTML = `
             <div class="flex justify-center items-center gap-1 my-1 overflow-x-auto max-w-full px-1">
-              ${images.map((img, idx) => `
-                <div onclick="selectImage('${p.id}', ${idx})" class="relative group border ${idx === activeIdx ? 'border-blue-600 scale-105' : 'border-gray-200 opacity-60'} rounded cursor-pointer transition-all">
+              ${images.map((img, imgIdx) => `
+                <div onclick="selectImage('${p.id}', ${imgIdx})" class="relative group border ${imgIdx === activeIdx ? 'border-blue-600 scale-105' : 'border-gray-200 opacity-60'} rounded cursor-pointer transition-all">
                   <img src="${img}" class="w-6 h-7 object-cover rounded">
                   ${window.isAdmin && !isCardUploading ? `
-                    <button onclick="event.stopPropagation(); deleteCardImage('${p.id}', ${idx})" class="absolute -top-1 -right-1 bg-red-600 text-white rounded-full w-3.5 h-3.5 flex items-center justify-center text-[8px] font-bold">✕</button>
+                    <button onclick="event.stopPropagation(); deleteCardImage('${p.id}', ${imgIdx})" class="absolute -top-1 -right-1 bg-red-600 text-white rounded-full w-3.5 h-3.5 flex items-center justify-center text-[8px] font-bold">✕</button>
                   ` : ''}
                 </div>
               `).join('')}
@@ -258,7 +323,13 @@
 
         htmlContent += `
           <div class="bg-white p-2 rounded-xl border relative flex flex-col items-center shadow-sm">
-            ${window.isAdmin ? `<button onclick="deleteProduct('${p.id}')" ${isCardUploading ? 'disabled' : ''} class="absolute top-1 right-1 bg-red-100 text-red-500 rounded-full w-6 h-6 flex items-center justify-center font-bold text-xs z-10 disabled:opacity-50">✕</button>` : ''}
+            ${window.isAdmin ? `
+              <div class="absolute top-1 left-1 flex flex-col gap-0.5 z-10">
+                <button onclick="moveProduct('${p.id}', 'up')" ${isFirst || isCardUploading ? 'disabled' : ''} title="រំកិលឡើងលើ" class="w-6 h-5 rounded bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 flex items-center justify-center text-[10px] font-bold disabled:opacity-30 disabled:cursor-not-allowed">▲</button>
+                <button onclick="moveProduct('${p.id}', 'down')" ${isLast || isCardUploading ? 'disabled' : ''} title="រំកិលចុះក្រោម" class="w-6 h-5 rounded bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200 flex items-center justify-center text-[10px] font-bold disabled:opacity-30 disabled:cursor-not-allowed">▼</button>
+              </div>
+              <button onclick="deleteProduct('${p.id}')" ${isCardUploading ? 'disabled' : ''} class="absolute top-1 right-1 bg-red-100 text-red-500 rounded-full w-6 h-6 flex items-center justify-center font-bold text-xs z-10 disabled:opacity-50">✕</button>
+            ` : ''}
             
             <div class="relative group cursor-pointer w-full flex flex-col items-center">
               <div class="relative w-full flex justify-center" onclick="openImageModal('${p.id}')">
@@ -411,6 +482,10 @@
         return;
       }
       const defaultCat = window.currentCategory === "all" ? "women" : window.currentCategory;
+      const minSortOrder = productsList.length > 0
+        ? Math.min(...productsList.map(p => typeof p.sortOrder === "number" ? p.sortOrder : 0)) - 1
+        : 0;
+
       const newRef = push(productsRef);
       set(newRef, {
         images: ["https://via.placeholder.com/150"],
@@ -418,7 +493,8 @@
         note: "សំគាល់",
         stock: 35,
         unit: "ដុំ",
-        category: defaultCat
+        category: defaultCat,
+        sortOrder: minSortOrder
       });
     };
 
