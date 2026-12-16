@@ -276,9 +276,8 @@
     const CLOUDINARY_CLOUD_NAME = "v45qcglj";
     const CLOUDINARY_PRESET = "mariya_preset";
 
-    // Telegram Group Order Notification Config
-    const TELEGRAM_BOT_TOKEN = "9012062977:AAFg7k2UZ2EfFlZwewrSmIGDWsiTo8K7MNY";
-    const TELEGRAM_GROUP_CHAT_ID = "-5557647647";
+    // Cloudflare Worker URL (លាក់ Telegram Bot Token & Group Chat ID នៅលើ Server)
+    const TELEGRAM_WORKER_URL = "https://mariya-order-bot.sarath-eng-kh.workers.dev";
 
     // Customer Chat Links for Telegram & Messenger
     const SHOP_TELEGRAM_CHAT_URL = "https://t.me/+85599706595";
@@ -768,71 +767,36 @@
     };
 
     async function sendOrderToTelegramGroup(orderSummaryText, committedItems) {
-      if (
-        !TELEGRAM_BOT_TOKEN ||
-        !TELEGRAM_GROUP_CHAT_ID ||
-        TELEGRAM_BOT_TOKEN === "YOUR_BOT_TOKEN_HERE" ||
-        TELEGRAM_GROUP_CHAT_ID === "YOUR_GROUP_CHAT_ID_HERE"
-      ) {
-        console.warn("Telegram Bot Token or Group Chat ID is not configured yet.");
+      if (!TELEGRAM_WORKER_URL || TELEGRAM_WORKER_URL.includes("YOUR_WORKER_NAME")) {
+        console.warn("TELEGRAM_WORKER_URL is not configured yet.");
         return false;
       }
 
-      // 1. ផ្ញើសារវិក្កយបត្រ Order ពេញលេញជាមុន
-      const msgRes = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      const itemsPayload = committedItems.slice(0, 10).map(({ product, qty, imgUrl }, index) => {
+        const unitLabel = product.unit || "";
+        const unitPriceText = formatRiel(parsePriceNumber(product.price));
+        return {
+          index: index + 1,
+          note: product.note || "សំលៀកបំពាក់",
+          qty,
+          unit: unitLabel,
+          unitPriceText,
+          imgUrl: imgUrl && !imgUrl.includes("placeholder.com") ? imgUrl : ""
+        };
+      });
+
+      const res = await fetch(TELEGRAM_WORKER_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chat_id: TELEGRAM_GROUP_CHAT_ID,
-          text: orderSummaryText,
-          parse_mode: "HTML",
-          disable_web_page_preview: true
+          message: orderSummaryText,
+          items: itemsPayload
         })
       });
-      const msgData = await msgRes.json();
-      if (!msgData.ok) {
-        throw new Error(msgData.description || "Telegram sendMessage failed");
-      }
 
-      // 2. រៀបចំរូបភាពខោអាវដែលបានកម្ម៉ង់ទាំងអស់
-      const mediaItems = [];
-      committedItems.slice(0, 10).forEach(({ product, qty, imgUrl }, index) => {
-        if (imgUrl && !imgUrl.includes("placeholder.com")) {
-          const unitLabel = product.unit || "";
-          const captionText = `👕 ម៉ូតទី ${index + 1}: ${product.note || "សំលៀកបំពាក់"} | ចំនួន: ${qty} ${unitLabel} (${formatRiel(parsePriceNumber(product.price))}/${unitLabel})`;
-          mediaItems.push({
-            type: "photo",
-            media: imgUrl,
-            caption: captionText.slice(0, 1024)
-          });
-        }
-      });
-
-      // 3. ផ្ញើរូបភាពខោអាវចូល Group
-      if (mediaItems.length === 1) {
-        const single = mediaItems[0];
-        await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: TELEGRAM_GROUP_CHAT_ID,
-            photo: single.media,
-            caption: single.caption
-          })
-        });
-      } else if (mediaItems.length > 1) {
-        const mediaRes = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMediaGroup`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: TELEGRAM_GROUP_CHAT_ID,
-            media: mediaItems
-          })
-        });
-        const mediaData = await mediaRes.json();
-        if (!mediaData.ok) {
-          console.error("Telegram sendMediaGroup warning:", mediaData);
-        }
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Failed to send order via Cloudflare Worker");
       }
 
       return true;
@@ -953,7 +917,7 @@
         const newOrderRef = push(ref(db, "orders"));
         await set(newOrderRef, orderRecord);
 
-        // 3. ផ្ញើទាំងអត្ថបទ Order និងរូបភាពខោអាវចូល Telegram Group របស់ហាងជាមុន
+        // 3. ផ្ញើទាំងអត្ថបទ Order និងរូបភាពខោអាវតាម Cloudflare Worker ចូល Telegram Group
         const telegramMessage = [
           `🛍️ <b>ការបញ្ជាទិញថ្មី — ម៉ារីយ៉ា បោះដុំ</b>`,
           `🧾 លេខកូដ: <code>${escapeHtml(orderCode)}</code>`,
