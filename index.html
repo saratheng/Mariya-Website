@@ -135,8 +135,8 @@
           <div class="font-bold text-sm text-gray-800">ព័ត៌មានអ្នកបញ្ជាទិញ & ដឹកជញ្ជូន</div>
 
           <div>
-            <label class="block font-semibold text-gray-700 mb-1">ឈ្មោះ ឬ ឈ្មោះហាង *</label>
-            <input type="text" id="cust-name" required placeholder="ឧទាហរណ៍៖ ហាងលក់ខោអាវ លីលី" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
+            <label class="block font-semibold text-gray-700 mb-1">ឈ្មោះអតិថិជន *</label>
+            <input type="text" id="cust-name" required placeholder="ឧទាហរណ៍៖ ឈ្មោះ Facebook របស់អ្នក" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
           </div>
 
           <div>
@@ -145,18 +145,8 @@
           </div>
 
           <div>
-            <label class="block font-semibold text-gray-700 mb-1">Telegram Username / Link (បើចង់ឱ្យហាងឆាតទៅ Telegram)</label>
-            <input type="text" id="cust-telegram" placeholder="ឧទាហរណ៍៖ @username ឬ https://t.me/username" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
-          </div>
-
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">ទីតាំង / ខេត្តក្រុង / ក្រុមហ៊ុនដឹកជញ្ជូន *</label>
-            <input type="text" id="cust-location" required placeholder="ឧទាហរណ៍៖ ខេត្តបាត់ដំបង - ផ្ញើតាមឡានក្រុង..." class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
-          </div>
-
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">កំណត់ចំណាំបន្ថែម (បើមាន)</label>
-            <input type="text" id="cust-note" placeholder="ពណ៌ ម៉ូត ឬម៉ោងដឹកជញ្ជូន..." class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
+            <label class="block font-semibold text-gray-700 mb-1">ទីតាំងដែលត្រូវផ្ញើទៅ *</label>
+            <input type="text" id="cust-location" required placeholder="ឧទាហរណ៍៖ សាខាវីរៈប៊ុនថាំ..." class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
           </div>
 
           <!-- Payment Info & QR Box -->
@@ -166,15 +156,15 @@
               <span>ការទូទាត់ប្រាក់ (KHQR / ផ្ទេរប្រាក់)</span>
             </div>
             <p class="text-gray-700 leading-relaxed">
-              ធនាគារ៖ <strong id="payment-bank-name">ABA Bank</strong> | គណនី៖ <strong id="payment-account-no">000 123 456</strong> (<span id="payment-account-holder">MARIYA STORE</span>)
+              ធនាគារ៖ <strong id="payment-bank-name">ABA Bank</strong> | ឈ្មោះគណនី៖ <strong id="payment-account-no">000 123 456</strong> (<span id="payment-account-holder">MOTA KHENG</span>)
               <button type="button" onclick="copyAccountNumber()" class="ml-1 bg-white border border-blue-300 text-blue-700 px-2 py-0.5 rounded text-[11px] font-semibold hover:bg-blue-100">ចម្លង</button>
             </p>
             <div class="flex justify-center">
-              <img id="payment-qr-img" src="qr-code.jpg" alt="KHQR Payment" onerror="this.classList.add('hidden')" class="w-40 h-40 object-contain rounded-lg border bg-white p-1">
+              <img id="payment-qr-img" src="qr-code.jpg" alt="KHQR Payment" onerror="this.classList.add('hidden')" class="w-60 h-60 object-contain rounded-lg border bg-white p-1">
             </div>
 
             <div>
-              <label class="block font-semibold text-gray-800 mb-1">ភ្ជាប់រូបភាពវិក្កយបត្រ (Slip ផ្ទេរប្រាក់)</label>
+              <label class="block font-semibold text-gray-800 mb-1">ភ្ជាប់រូបភាពវិក្កយបត្រ ផ្ទេរប្រាក់របស់អ្នក (បើមាន)</label>
               <input type="file" id="slip-file-input" accept="image/*" onchange="handleSlipPreview(this)" class="block w-full text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700">
               <div id="slip-preview-wrap" class="mt-2 hidden">
                 <img id="slip-preview-img" src="" alt="Slip Preview" class="w-28 h-36 object-cover rounded-lg border">
@@ -184,7 +174,7 @@
 
           <button type="submit" id="submit-order-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-sm shadow-md transition active:scale-95 flex items-center justify-center gap-2">
             <i class="fa-solid fa-paper-plane"></i>
-            <span id="submit-order-text">បញ្ជាទិញឥឡូវនេះ</span>
+            <span id="submit-order-text">ផ្ញើការកម្មង់ទៅហាង</span>
           </button>
         </form>
       </div>
@@ -201,7 +191,7 @@
       <div class="space-y-1">
         <h3 class="text-lg font-bold text-gray-900">បញ្ជាទិញជោគជ័យ!</h3>
         <p class="text-xs text-gray-600">
-          ប្រព័ន្ធបានកត់ត្រាការកម្ម៉ង់ និងផ្ញើទៅកាន់ហាងរួចរាល់ហើយ។
+          សូមម៉ូយជួយឆាតមកហាងតាម Telegram រឺ Messanger ដើម្បីបញ្ជាក់ការកម្មង់។
         </p>
         <div class="inline-block bg-blue-50 border border-blue-200 text-blue-800 font-bold text-xs px-3 py-1 rounded-full mt-1">
           លេខកូដ Order៖ <span id="success-order-code">MR-000000</span>
@@ -222,7 +212,7 @@
 
       <!-- Two Follow-up Chat Buttons: Telegram & Messenger -->
       <div class="space-y-2 pt-1">
-        <p class="text-[11px] text-gray-500">ចុចប៊ូតុងខាងក្រោមដើម្បីទាក់ទង Chat ជាមួយហាងបន្ថែម (ប្រព័ន្ធនឹងចម្លងវិក្កយបត្រទុកឱ្យស្រេច)៖</p>
+        <p class="text-[11px] text-gray-500">ចុចប៊ូតុងខាងក្រោមដើម្បីទាក់ទង Chat ជាមួយហាងបន្ថែម (ម៉ូយជួយ Paste ការកម្មង់ក្នុងឆាតមក)៖</p>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="openPostOrderChat('telegram')" class="w-full bg-sky-500 hover:bg-sky-600 text-white font-bold py-2.5 px-2 rounded-xl text-xs shadow transition active:scale-95 flex items-center justify-center gap-1.5">
             <i class="fa-brands fa-telegram text-base"></i>
@@ -309,7 +299,7 @@
     const CLOUDINARY_CLOUD_NAME = "v45qcglj";
     const CLOUDINARY_PRESET = "mariya_preset";
 
-    // Telegram Group Order Notification Config (ជំនួស Token និង Chat ID របស់ Group ហាងអ្នក)
+    // Telegram Group Order Notification Config
     const TELEGRAM_BOT_TOKEN = "9012062977:AAFg7k2UZ2EfFlZwewrSmIGDWsiTo8K7MNY";
     const TELEGRAM_GROUP_CHAT_ID = "-5557647647";
 
@@ -321,10 +311,10 @@
     const PAYMENT_INFO = {
       bankName: "ABA Bank",
       accountNo: "000 123 456",
-      accountHolder: "MARIYA STORE"
+      accountHolder: "MOTA KHENG"
     };
 
-    // Telegram Mini App Init (ប្រសិនបើបើកក្នុង Telegram)
+    // Telegram Mini App Init
     const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tgApp) {
       tgApp.ready();
@@ -354,25 +344,13 @@
     document.getElementById("payment-account-no").innerText = PAYMENT_INFO.accountNo;
     document.getElementById("payment-account-holder").innerText = PAYMENT_INFO.accountHolder;
 
-    // Auto-fill Telegram user name & username if opened inside Telegram Mini App
+    // Auto-fill Telegram user name if opened inside Telegram Mini App
     if (tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.user) {
       const u = tgApp.initDataUnsafe.user;
       const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ");
       if (fullName && !document.getElementById("cust-name").value) {
         document.getElementById("cust-name").value = fullName;
       }
-      if (u.username && !document.getElementById("cust-telegram").value) {
-        document.getElementById("cust-telegram").value = `@${u.username}`;
-      }
-    }
-
-    function buildCustomerTelegramLink(rawInput) {
-      const cleaned = String(rawInput || "").trim().replace(/^@/, "");
-      if (!cleaned) return "";
-      if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
-        return cleaned;
-      }
-      return `https://t.me/${cleaned}`;
     }
 
     // រាប់ចំនួនចូលមើល ១ ដងក្នុង ១ Tab/Session (ប្រើ sessionStorage)
@@ -510,9 +488,7 @@
               o.orderCode,
               o.customerName,
               o.customerPhone,
-              o.customerTelegram,
-              o.customerLocation,
-              o.customerNote
+              o.customerLocation
             ].join(" ").toLowerCase();
             return hay.includes(query);
           });
@@ -558,11 +534,9 @@
             </div>
 
             <div class="space-y-0.5 text-gray-700">
-              <div><strong>ឈ្មោះ/ហាង:</strong> ${escapeHtml(o.customerName || "")}</div>
+              <div><strong>ឈ្មោះអតិថិជន:</strong> ${escapeHtml(o.customerName || "")}</div>
               <div><strong>ទូរសព្ទ:</strong> <a href="tel:${escapeHtml(o.customerPhone || "")}" class="text-blue-600 font-semibold">${escapeHtml(o.customerPhone || "")}</a></div>
-              ${o.customerTelegram ? `<div><strong>Telegram:</strong> <a href="${escapeHtml(o.customerTelegram)}" target="_blank" class="text-sky-600 underline">${escapeHtml(o.customerTelegram)}</a></div>` : ""}
-              <div><strong>ទីតាំង/ដឹកជញ្ជូន:</strong> ${escapeHtml(o.customerLocation || "")}</div>
-              ${o.customerNote ? `<div><strong>កំណត់ចំណាំ:</strong> ${escapeHtml(o.customerNote)}</div>` : ""}
+              <div><strong>ទីតាំងដែលត្រូវផ្ញើទៅ:</strong> ${escapeHtml(o.customerLocation || "")}</div>
               <div><strong>Slip:</strong> ${o.hasSlip ? '<span class="text-emerald-600 font-semibold">បានភ្ជាប់ Slip</span>' : '<span class="text-amber-600">មិនទាន់ភ្ជាប់</span>'}</div>
             </div>
 
@@ -958,10 +932,7 @@
 
       const custName = document.getElementById("cust-name").value.trim();
       const custPhone = document.getElementById("cust-phone").value.trim();
-      const custTgRaw = document.getElementById("cust-telegram").value.trim();
-      const custTgLink = buildCustomerTelegramLink(custTgRaw);
       const custLocation = document.getElementById("cust-location").value.trim();
-      const custNote = document.getElementById("cust-note").value.trim();
 
       const submitBtn = document.getElementById("submit-order-btn");
       const submitText = document.getElementById("submit-order-text");
@@ -1056,9 +1027,7 @@
           status: "រង់ចាំពិនិត្យ",
           customerName: custName,
           customerPhone: custPhone,
-          customerTelegram: custTgLink,
           customerLocation: custLocation,
-          customerNote: custNote,
           hasSlip: Boolean(slipFile),
           totalRiel: grandTotal,
           items: orderItemsPayload,
@@ -1073,11 +1042,9 @@
           `🛍️ <b>ការបញ្ជាទិញថ្មី — ម៉ារីយ៉ា បោះដុំ</b>`,
           `🧾 លេខកូដ: <code>${escapeHtml(orderCode)}</code>`,
           `🕒 ម៉ោង: ${escapeHtml(createdAt)}`,
-          `👤 ឈ្មោះ/ហាង: ${escapeHtml(custName)}`,
+          `👤 ឈ្មោះអតិថិជន: ${escapeHtml(custName)}`,
           `📞 ទូរសព្ទ: ${escapeHtml(custPhone)}`,
-          custTgLink ? `✈️ Telegram អតិថិជន: <a href="${escapeHtml(custTgLink)}">${escapeHtml(custTgLink)}</a>` : null,
-          `📍 ទីតាំង/ដឹកជញ្ជូន: ${escapeHtml(custLocation)}`,
-          custNote ? `📝 កំណត់ចំណាំ: ${escapeHtml(custNote)}` : null,
+          `📍 ទីតាំងដែលត្រូវផ្ញើទៅ: ${escapeHtml(custLocation)}`,
           `💳 ស្ថានភាព Slip: ${slipFile ? "✅ បានភ្ជាប់រូប Slip" : "⏳ មិនទាន់ភ្ជាប់ Slip"}`,
           `--------------------`,
           `📦 <b>បញ្ជីទំនិញ:</b>`,
@@ -1096,10 +1063,9 @@
         lastCompletedOrderSummary = [
           `ការបញ្ជាទិញថ្មី — ម៉ារីយ៉ា បោះដុំ`,
           `លេខកូដ: ${orderCode}`,
-          `ឈ្មោះ/ហាង: ${custName}`,
+          `ឈ្មោះអតិថិជន: ${custName}`,
           `ទូរសព្ទ: ${custPhone}`,
-          `ទីតាំង/ដឹកជញ្ជូន: ${custLocation}`,
-          custNote ? `កំណត់ចំណាំ: ${custNote}` : null,
+          `ទីតាំងដែលត្រូវផ្ញើទៅ: ${custLocation}`,
           `--- បញ្ជីទំនិញ ---`,
           ...plainLinesText,
           `សរុបទាំងអស់: ${formatRiel(grandTotal)}`
@@ -1113,7 +1079,6 @@
         document.getElementById("slip-file-input").value = "";
         document.getElementById("slip-preview-wrap").classList.add("hidden");
         document.getElementById("slip-preview-img").src = "";
-        document.getElementById("cust-note").value = "";
 
         closeCartModal();
         renderProducts();
@@ -1127,7 +1092,7 @@
         alert("មានបញ្ហាក្នុងការបញ្ជាទិញ: " + (err && err.message ? err.message : err));
       } finally {
         submitBtn.disabled = false;
-        submitText.innerText = "បញ្ជាទិញឥឡូវនេះ";
+        submitText.innerText = "ផ្ញើការកម្មង់ទៅហាង";
       }
     };
 
