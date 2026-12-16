@@ -131,7 +131,7 @@
         </div>
 
         <!-- Customer Order Form -->
-        <form id="checkout-form" class="space-y-3 border-t pt-3">
+        <form id="checkout-form" onsubmit="submitOrder(event)" class="space-y-3 border-t pt-3">
           <div class="font-bold text-sm text-gray-800">ព័ត៌មានអ្នកបញ្ជាទិញ & ដឹកជញ្ជូន</div>
 
           <div>
@@ -142,6 +142,11 @@
           <div>
             <label class="block font-semibold text-gray-700 mb-1">លេខទូរសព្ទ *</label>
             <input type="tel" id="cust-phone" required placeholder="ឧទាហរណ៍៖ 012 345 678" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
+          </div>
+
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">Telegram Username / Link (បើចង់ឱ្យហាងឆាតទៅ Telegram)</label>
+            <input type="text" id="cust-telegram" placeholder="ឧទាហរណ៍៖ @username ឬ https://t.me/username" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
           </div>
 
           <div>
@@ -177,23 +182,63 @@
             </div>
           </div>
 
-          <!-- Two Channel Submit Buttons: Telegram & Messenger -->
-          <div class="space-y-2 pt-1">
-            <div class="text-[11px] text-gray-500 text-center">ជ្រើសរើសបណ្តាញដើម្បីផ្ញើ Order និងទាក់ទងជាមួយហាង៖</div>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="submit-tg-btn" onclick="submitOrder('telegram')" class="w-full bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-2 rounded-xl text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-1.5">
-                <i class="fa-brands fa-telegram text-base"></i>
-                <span id="submit-tg-text">ផ្ញើតាម Telegram</span>
-              </button>
-
-              <button type="button" id="submit-msg-btn" onclick="submitOrder('messenger')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-2 rounded-xl text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-1.5">
-                <i class="fa-brands fa-facebook-messenger text-base"></i>
-                <span id="submit-msg-text">ផ្ញើតាម Messenger</span>
-              </button>
-            </div>
-          </div>
+          <button type="submit" id="submit-order-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-sm shadow-md transition active:scale-95 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span id="submit-order-text">បញ្ជាទិញឥឡូវនេះ</span>
+          </button>
         </form>
       </div>
+    </div>
+  </div>
+
+  <!-- Order Success Modal (Shown AFTER order is saved & sent to Telegram Group) -->
+  <div id="order-success-modal" class="fixed inset-0 bg-black/75 hidden flex items-center justify-center p-4 z-50" onclick="closeSuccessModal()">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4 text-center" onclick="event.stopPropagation()">
+      <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl shadow-inner">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+
+      <div class="space-y-1">
+        <h3 class="text-lg font-bold text-gray-900">បញ្ជាទិញជោគជ័យ!</h3>
+        <p class="text-xs text-gray-600">
+          ប្រព័ន្ធបានកត់ត្រាការកម្ម៉ង់ និងផ្ញើទៅកាន់ហាងរួចរាល់ហើយ។
+        </p>
+        <div class="inline-block bg-blue-50 border border-blue-200 text-blue-800 font-bold text-xs px-3 py-1 rounded-full mt-1">
+          លេខកូដ Order៖ <span id="success-order-code">MR-000000</span>
+        </div>
+      </div>
+
+      <!-- Receipt Text Box with Copy Button -->
+      <div class="bg-gray-50 border rounded-xl p-2.5 text-left space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-gray-700">វិក្កយបត្រសង្ខេប៖</span>
+          <button type="button" onclick="copyLastOrderSummary()" class="bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-[11px] font-semibold flex items-center gap-1">
+            <i class="fa-regular fa-copy"></i>
+            <span id="copy-receipt-label">ចម្លងវិក្កយបត្រ</span>
+          </button>
+        </div>
+        <pre id="success-order-summary" class="text-[11px] text-gray-600 whitespace-pre-wrap font-sans max-h-28 overflow-y-auto leading-relaxed"></pre>
+      </div>
+
+      <!-- Two Follow-up Chat Buttons: Telegram & Messenger -->
+      <div class="space-y-2 pt-1">
+        <p class="text-[11px] text-gray-500">ចុចប៊ូតុងខាងក្រោមដើម្បីទាក់ទង Chat ជាមួយហាងបន្ថែម (ប្រព័ន្ធនឹងចម្លងវិក្កយបត្រទុកឱ្យស្រេច)៖</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="openPostOrderChat('telegram')" class="w-full bg-sky-500 hover:bg-sky-600 text-white font-bold py-2.5 px-2 rounded-xl text-xs shadow transition active:scale-95 flex items-center justify-center gap-1.5">
+            <i class="fa-brands fa-telegram text-base"></i>
+            <span>បើក Telegram</span>
+          </button>
+
+          <button type="button" onclick="openPostOrderChat('messenger')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-2 rounded-xl text-xs shadow transition active:scale-95 flex items-center justify-center gap-1.5">
+            <i class="fa-brands fa-facebook-messenger text-base"></i>
+            <span>បើក Messenger</span>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" onclick="closeSuccessModal()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 rounded-xl text-xs transition">
+        រួចរាល់ / បន្តមើលទំនិញ
+      </button>
     </div>
   </div>
 
@@ -265,8 +310,8 @@
     const CLOUDINARY_PRESET = "mariya_preset";
 
     // Telegram Group Order Notification Config (ជំនួស Token និង Chat ID របស់ Group ហាងអ្នក)
-    const TELEGRAM_BOT_TOKEN = "9012062977:AAFg7k2UZ2EfFlZwewrSmIGDWsiTo8K7MNY";
-    const TELEGRAM_GROUP_CHAT_ID = "-5557647647";
+    const TELEGRAM_BOT_TOKEN = "YOUR_BOT_TOKEN_HERE";
+    const TELEGRAM_GROUP_CHAT_ID = "YOUR_GROUP_CHAT_ID_HERE";
 
     // Customer Chat Links for Telegram & Messenger
     const SHOP_TELEGRAM_CHAT_URL = "https://t.me/+85599706595";
@@ -294,9 +339,10 @@
     let ordersUnsubscribe = null;
     window.activeImgIndices = {};
 
-    // Cart State: { [productId]: quantity }
+    // Cart & Last Order State
     let cartState = {};
     let slipFile = null;
+    let lastCompletedOrderSummary = "";
 
     let currentModalProductId = null;
     let currentModalImgIndex = 0;
@@ -308,13 +354,25 @@
     document.getElementById("payment-account-no").innerText = PAYMENT_INFO.accountNo;
     document.getElementById("payment-account-holder").innerText = PAYMENT_INFO.accountHolder;
 
-    // Auto-fill Telegram user name if opened inside Telegram Mini App
+    // Auto-fill Telegram user name & username if opened inside Telegram Mini App
     if (tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.user) {
       const u = tgApp.initDataUnsafe.user;
       const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ");
       if (fullName && !document.getElementById("cust-name").value) {
         document.getElementById("cust-name").value = fullName;
       }
+      if (u.username && !document.getElementById("cust-telegram").value) {
+        document.getElementById("cust-telegram").value = `@${u.username}`;
+      }
+    }
+
+    function buildCustomerTelegramLink(rawInput) {
+      const cleaned = String(rawInput || "").trim().replace(/^@/, "");
+      if (!cleaned) return "";
+      if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+        return cleaned;
+      }
+      return `https://t.me/${cleaned}`;
     }
 
     // រាប់ចំនួនចូលមើល ១ ដងក្នុង ១ Tab/Session (ប្រើ sessionStorage)
@@ -452,9 +510,9 @@
               o.orderCode,
               o.customerName,
               o.customerPhone,
+              o.customerTelegram,
               o.customerLocation,
-              o.customerNote,
-              o.channel
+              o.customerNote
             ].join(" ").toLowerCase();
             return hay.includes(query);
           });
@@ -502,9 +560,10 @@
             <div class="space-y-0.5 text-gray-700">
               <div><strong>ឈ្មោះ/ហាង:</strong> ${escapeHtml(o.customerName || "")}</div>
               <div><strong>ទូរសព្ទ:</strong> <a href="tel:${escapeHtml(o.customerPhone || "")}" class="text-blue-600 font-semibold">${escapeHtml(o.customerPhone || "")}</a></div>
+              ${o.customerTelegram ? `<div><strong>Telegram:</strong> <a href="${escapeHtml(o.customerTelegram)}" target="_blank" class="text-sky-600 underline">${escapeHtml(o.customerTelegram)}</a></div>` : ""}
               <div><strong>ទីតាំង/ដឹកជញ្ជូន:</strong> ${escapeHtml(o.customerLocation || "")}</div>
               ${o.customerNote ? `<div><strong>កំណត់ចំណាំ:</strong> ${escapeHtml(o.customerNote)}</div>` : ""}
-              <div><strong>បណ្តាញ:</strong> <span class="font-semibold text-sky-700">${escapeHtml(o.channel === "messenger" ? "Messenger" : "Telegram")}</span> | <strong>Slip:</strong> ${o.hasSlip ? '<span class="text-emerald-600 font-semibold">បានភ្ជាប់ Slip</span>' : '<span class="text-amber-600">មិនទាន់ភ្ជាប់</span>'}</div>
+              <div><strong>Slip:</strong> ${o.hasSlip ? '<span class="text-emerald-600 font-semibold">បានភ្ជាប់ Slip</span>' : '<span class="text-amber-600">មិនទាន់ភ្ជាប់</span>'}</div>
             </div>
 
             <div class="space-y-1.5 pt-1">
@@ -718,6 +777,10 @@
       document.getElementById("cart-modal").classList.add("hidden");
     };
 
+    window.closeSuccessModal = function() {
+      document.getElementById("order-success-modal").classList.add("hidden");
+    };
+
     window.copyAccountNumber = function() {
       navigator.clipboard?.writeText(PAYMENT_INFO.accountNo).then(() => {
         alert(`បានចម្លងលេខគណនី៖ ${PAYMENT_INFO.accountNo}`);
@@ -764,7 +827,22 @@
       }
     }
 
-    function openCustomerChatChannel(channel) {
+    window.copyLastOrderSummary = async function() {
+      if (!lastCompletedOrderSummary) return;
+      const ok = await copyTextToClipboard(lastCompletedOrderSummary);
+      const label = document.getElementById("copy-receipt-label");
+      if (ok && label) {
+        label.innerText = "បានចម្លងរួច!";
+        setTimeout(() => {
+          label.innerText = "ចម្លងវិក្កយបត្រ";
+        }, 2000);
+      }
+    };
+
+    window.openPostOrderChat = async function(channel) {
+      if (lastCompletedOrderSummary) {
+        await copyTextToClipboard(lastCompletedOrderSummary);
+      }
       const targetUrl = channel === "messenger" ? SHOP_MESSENGER_CHAT_URL : SHOP_TELEGRAM_CHAT_URL;
       if (!targetUrl) return;
       if (tgApp && channel === "telegram" && targetUrl.startsWith("https://t.me/")) {
@@ -772,7 +850,7 @@
       } else {
         window.open(targetUrl, "_blank", "noopener,noreferrer");
       }
-    }
+    };
 
     async function sendOrderToTelegramGroup(orderSummaryText, committedItems, fileObj) {
       if (
@@ -869,11 +947,8 @@
       return true;
     }
 
-    window.submitOrder = async function(channel = "telegram") {
-      const formEl = document.getElementById("checkout-form");
-      if (formEl && !formEl.reportValidity()) {
-        return;
-      }
+    window.submitOrder = async function(event) {
+      event.preventDefault();
 
       const cartEntries = Object.entries(cartState).filter(([, qty]) => qty > 0);
       if (cartEntries.length === 0) {
@@ -883,21 +958,15 @@
 
       const custName = document.getElementById("cust-name").value.trim();
       const custPhone = document.getElementById("cust-phone").value.trim();
+      const custTgRaw = document.getElementById("cust-telegram").value.trim();
+      const custTgLink = buildCustomerTelegramLink(custTgRaw);
       const custLocation = document.getElementById("cust-location").value.trim();
       const custNote = document.getElementById("cust-note").value.trim();
 
-      const tgBtn = document.getElementById("submit-tg-btn");
-      const msgBtn = document.getElementById("submit-msg-btn");
-      const tgText = document.getElementById("submit-tg-text");
-      const msgText = document.getElementById("submit-msg-text");
-
-      tgBtn.disabled = true;
-      msgBtn.disabled = true;
-      if (channel === "messenger") {
-        msgText.innerText = "កំពុងផ្ញើ...";
-      } else {
-        tgText.innerText = "កំពុងផ្ញើ...";
-      }
+      const submitBtn = document.getElementById("submit-order-btn");
+      const submitText = document.getElementById("submit-order-text");
+      submitBtn.disabled = true;
+      submitText.innerText = "កំពុងផ្ទៀងផ្ទាត់ស្តុក និងផ្ញើ...";
 
       try {
         // 1. ពិនិត្យ និងកាត់ស្តុកតាម Transaction
@@ -955,7 +1024,6 @@
         const nowTs = Date.now();
         const orderCode = `MR-${String(nowTs).slice(-6)}`;
         const createdAt = new Date(nowTs).toLocaleString("km-KH");
-        const channelLabel = channel === "messenger" ? "Facebook Messenger" : "Telegram";
         let grandTotal = 0;
         const linesText = [];
         const plainLinesText = [];
@@ -986,9 +1054,9 @@
           timestamp: nowTs,
           createdAt,
           status: "រង់ចាំពិនិត្យ",
-          channel,
           customerName: custName,
           customerPhone: custPhone,
+          customerTelegram: custTgLink,
           customerLocation: custLocation,
           customerNote: custNote,
           hasSlip: Boolean(slipFile),
@@ -1000,14 +1068,14 @@
         const newOrderRef = push(ref(db, "orders"));
         await set(newOrderRef, orderRecord);
 
-        // 3. ផ្ញើទាំងអត្ថបទ Order និងរូបភាពខោអាវ + Slip ចូល Telegram Group របស់ហាង
+        // 3. ផ្ញើទាំងអត្ថបទ Order និងរូបភាពខោអាវ + Slip ចូល Telegram Group របស់ហាងជាមុន
         const telegramMessage = [
           `🛍️ <b>ការបញ្ជាទិញថ្មី — ម៉ារីយ៉ា បោះដុំ</b>`,
           `🧾 លេខកូដ: <code>${escapeHtml(orderCode)}</code>`,
-          `📲 បណ្តាញអតិថិជនជ្រើស: <b>${escapeHtml(channelLabel)}</b>`,
           `🕒 ម៉ោង: ${escapeHtml(createdAt)}`,
           `👤 ឈ្មោះ/ហាង: ${escapeHtml(custName)}`,
           `📞 ទូរសព្ទ: ${escapeHtml(custPhone)}`,
+          custTgLink ? `✈️ Telegram អតិថិជន: <a href="${escapeHtml(custTgLink)}">${escapeHtml(custTgLink)}</a>` : null,
           `📍 ទីតាំង/ដឹកជញ្ជូន: ${escapeHtml(custLocation)}`,
           custNote ? `📝 កំណត់ចំណាំ: ${escapeHtml(custNote)}` : null,
           `💳 ស្ថានភាព Slip: ${slipFile ? "✅ បានភ្ជាប់រូប Slip" : "⏳ មិនទាន់ភ្ជាប់ Slip"}`,
@@ -1018,15 +1086,14 @@
           `💰 <b>សរុបទាំងអស់: ${formatRiel(grandTotal)}</b>`
         ].filter(Boolean).join("\n");
 
-        let tgSent = false;
         try {
-          tgSent = await sendOrderToTelegramGroup(telegramMessage, committedItems, slipFile);
+          await sendOrderToTelegramGroup(telegramMessage, committedItems, slipFile);
         } catch (tgErr) {
           console.error("Error sending order to Telegram group:", tgErr);
         }
 
-        // 4. ចម្លងអត្ថបទ Order ទុកជាស្រេច ហើយបើក Telegram ឬ Messenger របស់ហាង
-        const customerShareText = [
+        // 4. រៀបចំអត្ថបទវិក្កយបត្រសង្ខេប និងបង្ហាញផ្ទាំងបញ្ជាក់ជោគជ័យតាមក្រោយ
+        lastCompletedOrderSummary = [
           `ការបញ្ជាទិញថ្មី — ម៉ារីយ៉ា បោះដុំ`,
           `លេខកូដ: ${orderCode}`,
           `ឈ្មោះ/ហាង: ${custName}`,
@@ -1038,8 +1105,7 @@
           `សរុបទាំងអស់: ${formatRiel(grandTotal)}`
         ].filter(Boolean).join("\n");
 
-        const copied = await copyTextToClipboard(customerShareText);
-        openCustomerChatChannel(channel);
+        await copyTextToClipboard(lastCompletedOrderSummary);
 
         // Clear Cart & Slip
         cartState = {};
@@ -1053,19 +1119,15 @@
         renderProducts();
         renderCartUI();
 
-        alert(
-          `បញ្ជាទិញជោគជ័យ! លេខកូដ៖ ${orderCode}\n` +
-          (tgSent ? `បានផ្ញើ Order${orderRecord.hasSlip ? " និងរូប Slip" : ""} ចូលក្រុមហាងរួចរាល់។\n` : "") +
-          (copied ? `បានចម្លងព័ត៌មាន Order ទុករួចហើយ — អ្នកអាចចុច Paste ក្នុង ${channelLabel} ដើម្បីផ្ញើទៅហាងបន្ថែមបាន។` : `សូមផ្ញើព័ត៌មាន Order បន្ថែមតាម ${channelLabel} របស់ហាង។`)
-        );
+        document.getElementById("success-order-code").innerText = orderCode;
+        document.getElementById("success-order-summary").innerText = lastCompletedOrderSummary;
+        document.getElementById("order-success-modal").classList.remove("hidden");
       } catch (err) {
         console.error("Order submission error:", err);
         alert("មានបញ្ហាក្នុងការបញ្ជាទិញ: " + (err && err.message ? err.message : err));
       } finally {
-        tgBtn.disabled = false;
-        msgBtn.disabled = false;
-        tgText.innerText = "ផ្ញើតាម Telegram";
-        msgText.innerText = "ផ្ញើតាម Messenger";
+        submitBtn.disabled = false;
+        submitText.innerText = "បញ្ជាទិញឥឡូវនេះ";
       }
     };
 
