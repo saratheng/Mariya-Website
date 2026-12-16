@@ -7,9 +7,12 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
-  <style> body { font-family: 'Kantumruy Pro', sans-serif; } </style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { font-family: 'Kantumruy Pro', sans-serif; }
+  </style>
 </head>
-<body class="bg-gray-100 min-h-screen pb-10">
+<body class="bg-gray-100 min-h-screen pb-28">
 
   <!-- Header Section -->
   <header class="bg-white p-4 shadow-sm text-center max-w-md mx-auto relative">
@@ -34,14 +37,20 @@
       </div>
     </div>
 
-    <!-- Admin View Counter Bar -->
-    <div id="admin-views-bar" class="hidden mt-2 text-xs text-gray-600 bg-gray-50 border rounded py-1 px-2 flex items-center justify-center gap-1.5">
-      <i class="fa-solid fa-eye text-blue-600"></i>
-      <span>ចំនួនចូលមើលសរុប:</span>
-      <strong id="total-views-count" class="text-blue-700">0</strong>
-      <span>ដង</span>
+    <!-- Admin Toolbar (Views Counter + Orders List Button) -->
+    <div id="admin-views-bar" class="hidden mt-2 text-xs text-gray-600 bg-gray-50 border rounded py-1.5 px-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1">
+        <i class="fa-solid fa-eye text-blue-600"></i>
+        <span>ចូលមើល:</span>
+        <strong id="total-views-count" class="text-blue-700">0</strong>
+        <span>ដង</span>
+      </div>
+      <button type="button" onclick="openOrdersModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-md flex items-center gap-1 shadow-sm">
+        <i class="fa-solid fa-clipboard-list"></i>
+        <span>បញ្ជី Order (<span id="admin-orders-badge">0</span>)</span>
+      </button>
     </div>
-    
+
     <nav class="flex justify-between items-center text-xs mt-4 pt-2 border-t font-semibold text-gray-700">
       <button onclick="filterCategory('all')" id="cat-all" class="text-blue-600 underline font-bold">ទាំងអស់</button>
       <span>|</span>
@@ -60,18 +69,145 @@
     <div id="product-list" class="grid grid-cols-2 gap-3"></div>
   </main>
 
+  <!-- Admin Orders Management Modal -->
+  <div id="orders-modal" class="fixed inset-0 bg-black/70 hidden flex items-end sm:items-center justify-center z-50" onclick="closeOrdersModal()">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="px-4 py-3 border-b flex items-center justify-between bg-emerald-50">
+        <h3 class="font-bold text-base text-emerald-900 flex items-center gap-2">
+          <i class="fa-solid fa-clipboard-list text-emerald-600"></i>
+          <span>បញ្ជីការបញ្ជាទិញទាំងអស់</span>
+        </h3>
+        <button onclick="closeOrdersModal()" class="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-gray-700 font-bold">✕</button>
+      </div>
+
+      <div class="p-3 border-b bg-gray-50">
+        <input type="text" id="order-search-input" oninput="renderOrdersList()" placeholder="ស្វែងរកតាមលេខកូដ ឈ្មោះ លេខទូរសព្ទ ឬទីតាំង..." class="w-full border rounded-lg px-3 py-1.5 text-xs outline-none focus:border-emerald-500 bg-white">
+      </div>
+
+      <div id="orders-list-container" class="p-3 overflow-y-auto space-y-3 text-xs flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Floating Cart Bar -->
+  <div id="floating-cart-bar" class="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto p-2.5 hidden">
+    <div class="bg-gray-900 text-white rounded-2xl shadow-2xl px-4 py-2.5 flex items-center justify-between gap-3 border border-gray-700">
+      <button onclick="openCartModal()" class="flex items-center gap-3 text-left flex-1">
+        <div class="relative bg-blue-600 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-cart-shopping text-base"></i>
+          <span id="cart-badge-count" class="absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </div>
+        <div>
+          <div class="text-[11px] text-gray-300">កន្ត្រកទំនិញបោះដុំ</div>
+          <div id="cart-floating-total" class="text-sm font-bold text-amber-300">0 ៛</div>
+        </div>
+      </button>
+      <button onclick="openCartModal()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition active:scale-95">
+        បញ្ជាទិញ
+      </button>
+    </div>
+  </div>
+
+  <!-- Cart & Checkout Modal -->
+  <div id="cart-modal" class="fixed inset-0 bg-black/70 hidden flex items-end sm:items-center justify-center z-50" onclick="closeCartModal()">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <!-- Modal Header -->
+      <div class="px-4 py-3 border-b flex items-center justify-between bg-gray-50">
+        <h3 class="font-bold text-base text-gray-800 flex items-center gap-2">
+          <i class="fa-solid fa-bag-shopping text-red-600"></i>
+          <span>កន្ត្រកទំនិញ & បញ្ជាទិញ</span>
+        </h3>
+        <button onclick="closeCartModal()" class="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-gray-700 font-bold">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <!-- Cart Items -->
+        <div id="cart-items-container" class="space-y-2.5"></div>
+
+        <!-- Cart Summary -->
+        <div id="cart-summary-box" class="bg-red-50 border border-red-200 rounded-xl p-3 flex items-center justify-between">
+          <span class="font-bold text-gray-700 text-sm">តម្លៃសរុបប៉ាន់ស្មាន:</span>
+          <span id="cart-modal-total" class="font-bold text-red-600 text-base">0 ៛</span>
+        </div>
+
+        <!-- Customer Order Form -->
+        <form id="checkout-form" class="space-y-3 border-t pt-3">
+          <div class="font-bold text-sm text-gray-800">ព័ត៌មានអ្នកបញ្ជាទិញ & ដឹកជញ្ជូន</div>
+
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">ឈ្មោះ ឬ ឈ្មោះហាង *</label>
+            <input type="text" id="cust-name" required placeholder="ឧទាហរណ៍៖ ហាងលក់ខោអាវ លីលី" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
+          </div>
+
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">លេខទូរសព្ទ *</label>
+            <input type="tel" id="cust-phone" required placeholder="ឧទាហរណ៍៖ 012 345 678" class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
+          </div>
+
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">ទីតាំង / ខេត្តក្រុង / ក្រុមហ៊ុនដឹកជញ្ជូន *</label>
+            <input type="text" id="cust-location" required placeholder="ឧទាហរណ៍៖ ខេត្តបាត់ដំបង - ផ្ញើតាមឡានក្រុង..." class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
+          </div>
+
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">កំណត់ចំណាំបន្ថែម (បើមាន)</label>
+            <input type="text" id="cust-note" placeholder="ពណ៌ ម៉ូត ឬម៉ោងដឹកជញ្ជូន..." class="w-full border rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500">
+          </div>
+
+          <!-- Payment Info & QR Box -->
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 space-y-2.5">
+            <div class="font-bold text-blue-900 text-sm flex items-center gap-1.5">
+              <i class="fa-solid fa-qrcode"></i>
+              <span>ការទូទាត់ប្រាក់ (KHQR / ផ្ទេរប្រាក់)</span>
+            </div>
+            <p class="text-gray-700 leading-relaxed">
+              ធនាគារ៖ <strong id="payment-bank-name">ABA Bank</strong> | គណនី៖ <strong id="payment-account-no">000 123 456</strong> (<span id="payment-account-holder">MARIYA STORE</span>)
+              <button type="button" onclick="copyAccountNumber()" class="ml-1 bg-white border border-blue-300 text-blue-700 px-2 py-0.5 rounded text-[11px] font-semibold hover:bg-blue-100">ចម្លង</button>
+            </p>
+            <div class="flex justify-center">
+              <img id="payment-qr-img" src="qr-code.jpg" alt="KHQR Payment" onerror="this.classList.add('hidden')" class="w-40 h-40 object-contain rounded-lg border bg-white p-1">
+            </div>
+
+            <div>
+              <label class="block font-semibold text-gray-800 mb-1">ភ្ជាប់រូបភាពវិក្កយបត្រ (Slip ផ្ទេរប្រាក់)</label>
+              <input type="file" id="slip-file-input" accept="image/*" onchange="handleSlipPreview(this)" class="block w-full text-xs text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700">
+              <div id="slip-preview-wrap" class="mt-2 hidden">
+                <img id="slip-preview-img" src="" alt="Slip Preview" class="w-28 h-36 object-cover rounded-lg border">
+              </div>
+            </div>
+          </div>
+
+          <!-- Two Channel Submit Buttons: Telegram & Messenger -->
+          <div class="space-y-2 pt-1">
+            <div class="text-[11px] text-gray-500 text-center">ជ្រើសរើសបណ្តាញដើម្បីផ្ញើ Order និងទាក់ទងជាមួយហាង៖</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="submit-tg-btn" onclick="submitOrder('telegram')" class="w-full bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-2 rounded-xl text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-1.5">
+                <i class="fa-brands fa-telegram text-base"></i>
+                <span id="submit-tg-text">ផ្ញើតាម Telegram</span>
+              </button>
+
+              <button type="button" id="submit-msg-btn" onclick="submitOrder('messenger')" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-2 rounded-xl text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-1.5">
+                <i class="fa-brands fa-facebook-messenger text-base"></i>
+                <span id="submit-msg-text">ផ្ញើតាម Messenger</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Image Enlarge Modal -->
   <div id="image-modal" class="fixed inset-0 bg-black/80 hidden flex items-center justify-center p-4 z-50 select-none" onclick="closeImageModal()">
     <div class="relative max-w-sm w-full bg-white p-2 rounded-lg shadow-2xl flex items-center justify-center overflow-hidden" onclick="event.stopPropagation()">
       <button onclick="closeImageModal()" class="absolute top-3 right-3 bg-red-600 text-white font-bold rounded-full w-8 h-8 flex items-center justify-center z-20 shadow">✕</button>
-      
+
       <button id="modal-prev-btn" onclick="prevModalImage()" class="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 text-white w-8 h-8 rounded-full flex items-center justify-center text-base hover:bg-black/80 z-20">❮</button>
       <button id="modal-next-btn" onclick="nextModalImage()" class="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 text-white w-8 h-8 rounded-full flex items-center justify-center text-base hover:bg-black/80 z-20">❯</button>
 
       <div id="modal-touch-area" class="w-full flex flex-col items-center">
         <img id="enlarged-img" src="" class="w-full h-auto rounded object-contain max-h-[75vh] transition-all duration-200">
-        
-        <!-- របារខាងក្រោម៖ ប៊ូតុង Download នៅខាងឆ្វេង និងលេខរាប់នៅកណ្តាល -->
+
         <div class="w-full flex items-center justify-between mt-2 px-1">
           <button id="modal-download-btn" onclick="downloadModalImage()" title="ទាញយករូបភាព" class="w-8 h-8 rounded-lg bg-gradient-to-b from-indigo-400 to-blue-600 hover:from-indigo-500 hover:to-blue-700 text-white flex items-center justify-center shadow-sm active:scale-95 transition-all">
             <svg id="download-icon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -83,8 +219,7 @@
           </button>
 
           <p id="modal-img-counter" class="text-xs text-gray-500 font-medium"></p>
-          
-          <!-- ប្រអប់ទទេសម្រាប់តុល្យភាពទីតាំងលេខរាប់ឱ្យនៅចំកណ្តាល -->
+
           <div class="w-8"></div>
         </div>
       </div>
@@ -129,16 +264,58 @@
     const CLOUDINARY_CLOUD_NAME = "v45qcglj";
     const CLOUDINARY_PRESET = "mariya_preset";
 
+    // Telegram Group Order Notification Config (ជំនួស Token និង Chat ID របស់ Group ហាងអ្នក)
+    const TELEGRAM_BOT_TOKEN = "9012062977:AAFg7k2UZ2EfFlZwewrSmIGDWsiTo8K7MNY";
+    const TELEGRAM_GROUP_CHAT_ID = "-5557647647";
+
+    // Customer Chat Links for Telegram & Messenger
+    const SHOP_TELEGRAM_CHAT_URL = "https://t.me/+85599706595";
+    const SHOP_MESSENGER_CHAT_URL = "https://m.me/mariya.fashion168";
+
+    // Payment Display Info
+    const PAYMENT_INFO = {
+      bankName: "ABA Bank",
+      accountNo: "000 123 456",
+      accountHolder: "MARIYA STORE"
+    };
+
+    // Telegram Mini App Init (ប្រសិនបើបើកក្នុង Telegram)
+    const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tgApp) {
+      tgApp.ready();
+      tgApp.expand();
+    }
+
     window.isAdmin = false;
     window.currentCategory = "all";
-    window.isUploadingMap = {}; 
+    window.isUploadingMap = {};
     let productsList = [];
+    let ordersList = [];
+    let ordersUnsubscribe = null;
     window.activeImgIndices = {};
+
+    // Cart State: { [productId]: quantity }
+    let cartState = {};
+    let slipFile = null;
 
     let currentModalProductId = null;
     let currentModalImgIndex = 0;
     let touchStartX = 0;
     let touchEndX = 0;
+
+    // Set Payment Info UI
+    document.getElementById("payment-bank-name").innerText = PAYMENT_INFO.bankName;
+    document.getElementById("payment-account-no").innerText = PAYMENT_INFO.accountNo;
+    document.getElementById("payment-account-holder").innerText = PAYMENT_INFO.accountHolder;
+
+    // Auto-fill Telegram user name if opened inside Telegram Mini App
+    if (tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.user) {
+      const u = tgApp.initDataUnsafe.user;
+      const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ");
+      if (fullName && !document.getElementById("cust-name").value) {
+        document.getElementById("cust-name").value = fullName;
+      }
+    }
 
     // រាប់ចំនួនចូលមើល ១ ដងក្នុង ១ Tab/Session (ប្រើ sessionStorage)
     const viewsRef = ref(db, 'stats/views');
@@ -155,7 +332,6 @@
       });
     }
 
-    // តាមដានតួលេខចំនួនចូលមើលសម្រាប់បង្ហាញឱ្យ Admin ឃើញ
     onValue(viewsRef, (snapshot) => {
       const count = snapshot.val() || 0;
       const countElem = document.getElementById("total-views-count");
@@ -164,6 +340,36 @@
       }
     });
 
+    function startOrdersListener() {
+      if (ordersUnsubscribe) return;
+      const ordersRef = ref(db, "orders");
+      ordersUnsubscribe = onValue(ordersRef, (snapshot) => {
+        const val = snapshot.val();
+        if (!val) {
+          ordersList = [];
+        } else {
+          ordersList = Object.keys(val)
+            .map((key) => ({ id: key, ...val[key] }))
+            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0) || b.id.localeCompare(a.id));
+        }
+        const badge = document.getElementById("admin-orders-badge");
+        if (badge) badge.innerText = ordersList.length;
+        if (window.isAdmin && !document.getElementById("orders-modal").classList.contains("hidden")) {
+          renderOrdersList();
+        }
+      });
+    }
+
+    function stopOrdersListener() {
+      if (typeof ordersUnsubscribe === "function") {
+        ordersUnsubscribe();
+        ordersUnsubscribe = null;
+      }
+      ordersList = [];
+      const badge = document.getElementById("admin-orders-badge");
+      if (badge) badge.innerText = "0";
+    }
+
     onAuthStateChanged(auth, (user) => {
       const viewsBar = document.getElementById("admin-views-bar");
       if (user) {
@@ -171,17 +377,175 @@
         document.getElementById("auth-btn").innerText = "Logout (Admin)";
         document.getElementById("auth-btn").className = "bg-red-600 text-white px-2 py-1 rounded";
         if (viewsBar) viewsBar.classList.remove("hidden");
+        startOrdersListener();
       } else {
         window.isAdmin = false;
         document.getElementById("auth-btn").innerText = "Login";
         document.getElementById("auth-btn").className = "bg-blue-600 text-white px-2 py-1 rounded";
         if (viewsBar) viewsBar.classList.add("hidden");
+        document.getElementById("orders-modal").classList.add("hidden");
+        stopOrdersListener();
       }
       renderProducts();
     });
 
+    window.openOrdersModal = function() {
+      if (!window.isAdmin) return;
+      document.getElementById("orders-modal").classList.remove("hidden");
+      renderOrdersList();
+    };
+
+    window.closeOrdersModal = function() {
+      document.getElementById("orders-modal").classList.add("hidden");
+    };
+
+    window.updateOrderStatus = function(orderId, newStatus) {
+      if (!window.isAdmin) return;
+      update(ref(db, `orders/${orderId}`), { status: newStatus }).catch((err) => {
+        console.error("Failed to update order status:", err);
+        alert("មិនអាចប្តូរស្ថានភាព Order បានទេ!");
+      });
+    };
+
+    window.deleteOrderRecord = async function(orderId, orderCode) {
+      if (!window.isAdmin) return;
+      if (!confirm(`តើអ្នកប្រាកដថាចង់លុប Order ${orderCode || ""} នេះចេញមែនទេ?`)) {
+        return;
+      }
+
+      const targetOrder = ordersList.find((o) => o.id === orderId);
+      const shouldRestock = Array.isArray(targetOrder?.items) && targetOrder.items.length > 0
+        ? confirm("តើអ្នកចង់បង្វិលចំនួនទំនិញក្នុង Order នេះចូលស្តុកវិញដែរឬទេ?\n- ចុច OK: បង្វិលចូលស្តុកវិញ\n- ចុច Cancel: លុបតែ Order ដោយមិនប៉ះពាល់ស្តុក")
+        : false;
+
+      try {
+        if (shouldRestock) {
+          for (const item of targetOrder.items) {
+            const pid = item.productId;
+            const restoreQty = parseStockNumber(item.qty);
+            if (pid && restoreQty > 0) {
+              const stockRef = ref(db, `products/${pid}/stock`);
+              await runTransaction(stockRef, (currentStock) => {
+                return parseStockNumber(currentStock) + restoreQty;
+              });
+            }
+          }
+        }
+
+        await remove(ref(db, `orders/${orderId}`));
+        alert(shouldRestock ? "បានលុប Order និងបង្វិលចំនួនទំនិញចូលស្តុកវិញរួចរាល់!" : "បានលុប Order រួចរាល់!");
+      } catch (err) {
+        console.error("Failed to delete order:", err);
+        alert("មិនអាចលុប Order បានទេ!");
+      }
+    };
+
+    window.renderOrdersList = function() {
+      const container = document.getElementById("orders-list-container");
+      if (!container) return;
+
+      const query = (document.getElementById("order-search-input")?.value || "").trim().toLowerCase();
+      const filteredOrders = !query
+        ? ordersList
+        : ordersList.filter((o) => {
+            const hay = [
+              o.orderCode,
+              o.customerName,
+              o.customerPhone,
+              o.customerLocation,
+              o.customerNote,
+              o.channel
+            ].join(" ").toLowerCase();
+            return hay.includes(query);
+          });
+
+      if (filteredOrders.length === 0) {
+        container.innerHTML = `<div class="text-center text-gray-400 py-8">មិនមានទិន្នន័យ Order ទេ</div>`;
+        return;
+      }
+
+      const statuses = ["រង់ចាំពិនិត្យ", "កំពុងរៀបចំ", "ដឹកជញ្ជូនរួច", "បានបញ្ចប់"];
+
+      container.innerHTML = filteredOrders.map((o) => {
+        const currentStatus = o.status || "រង់ចាំពិនិត្យ";
+        const items = Array.isArray(o.items) ? o.items : [];
+        const itemsHtml = items.map((it) => {
+          const thumbHtml = it.imageUrl && !String(it.imageUrl).includes("placeholder.com")
+            ? `<a href="${escapeHtml(it.imageUrl)}" target="_blank" class="shrink-0"><img src="${escapeHtml(it.imageUrl)}" class="w-10 h-12 rounded object-cover border"></a>`
+            : "";
+          return `
+            <div class="flex items-center justify-between gap-2 bg-gray-50 rounded-lg p-1.5 border">
+              <div class="flex items-center gap-2 min-w-0">
+                ${thumbHtml}
+                <div class="min-w-0">
+                  <div class="font-semibold text-gray-800 truncate">${escapeHtml(it.note || "ម៉ូត")}</div>
+                  <div class="text-[11px] text-gray-500">${it.qty} ${escapeHtml(it.unit || "")} × ${formatRiel(it.unitPrice || 0)}</div>
+                </div>
+              </div>
+              <div class="font-bold text-gray-800 shrink-0">${formatRiel(it.subtotal || 0)}</div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="border rounded-xl p-3 bg-white shadow-sm space-y-2">
+            <div class="flex items-center justify-between gap-2 border-b pb-1.5">
+              <div>
+                <span class="font-bold text-blue-700">${escapeHtml(o.orderCode || o.id)}</span>
+                <span class="text-[11px] text-gray-400 ml-1">${escapeHtml(o.createdAt || "")}</span>
+              </div>
+              <button type="button" onclick="deleteOrderRecord('${o.id}', '${escapeHtml(o.orderCode || "")}')" class="text-red-500 hover:text-red-700 px-1.5 py-0.5 rounded" title="លុប Order">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+
+            <div class="space-y-0.5 text-gray-700">
+              <div><strong>ឈ្មោះ/ហាង:</strong> ${escapeHtml(o.customerName || "")}</div>
+              <div><strong>ទូរសព្ទ:</strong> <a href="tel:${escapeHtml(o.customerPhone || "")}" class="text-blue-600 font-semibold">${escapeHtml(o.customerPhone || "")}</a></div>
+              <div><strong>ទីតាំង/ដឹកជញ្ជូន:</strong> ${escapeHtml(o.customerLocation || "")}</div>
+              ${o.customerNote ? `<div><strong>កំណត់ចំណាំ:</strong> ${escapeHtml(o.customerNote)}</div>` : ""}
+              <div><strong>បណ្តាញ:</strong> <span class="font-semibold text-sky-700">${escapeHtml(o.channel === "messenger" ? "Messenger" : "Telegram")}</span> | <strong>Slip:</strong> ${o.hasSlip ? '<span class="text-emerald-600 font-semibold">បានភ្ជាប់ Slip</span>' : '<span class="text-amber-600">មិនទាន់ភ្ជាប់</span>'}</div>
+            </div>
+
+            <div class="space-y-1.5 pt-1">
+              ${itemsHtml}
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t">
+              <select onchange="updateOrderStatus('${o.id}', this.value)" class="border rounded-lg px-2 py-1 text-xs bg-gray-50 font-semibold text-gray-800">
+                ${statuses.map((st) => `<option value="${st}" ${currentStatus === st ? "selected" : ""}>${st}</option>`).join("")}
+              </select>
+              <div class="text-sm font-bold text-red-600">${formatRiel(o.totalRiel || 0)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    function parsePriceNumber(priceVal) {
+      const cleaned = String(priceVal || "0").replace(/[^0-9.]/g, "");
+      const num = parseFloat(cleaned);
+      return Number.isNaN(num) ? 0 : num;
+    }
+
+    function parseStockNumber(stockVal) {
+      const num = parseInt(stockVal, 10);
+      return Number.isNaN(num) || num < 0 ? 0 : num;
+    }
+
+    function formatRiel(amount) {
+      return `${Math.round(amount).toLocaleString()} ៛`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function sortProductsList(list) {
-      // រៀបចំលំដាប់ដំបូងតាម ID (ថ្មីនៅលើ) ដើម្បីកំណត់លេខ sortOrder លំនាំដើមឱ្យមានលំដាប់ច្បាស់លាស់
       const byDefaultId = [...list].sort((a, b) => b.id.localeCompare(a.id));
       byDefaultId.forEach((item, idx) => {
         if (typeof item.sortOrder !== "number") {
@@ -189,7 +553,6 @@
         }
       });
 
-      // តម្រៀបតាម sortOrder ពីតូចទៅធំ (តូចជាងនៅខាងលើគេ)
       return [...list].sort((a, b) => {
         if (a.sortOrder !== b.sortOrder) {
           return a.sortOrder - b.sortOrder;
@@ -215,11 +578,496 @@
         productsList = [];
       }
 
+      // Sync cart against updated database stock
+      Object.keys(cartState).forEach((pid) => {
+        const prod = productsList.find(p => p.id === pid);
+        if (!prod) {
+          delete cartState[pid];
+        } else {
+          const maxStock = parseStockNumber(prod.stock);
+          if (maxStock <= 0) {
+            delete cartState[pid];
+          } else if (cartState[pid] > maxStock) {
+            cartState[pid] = maxStock;
+          }
+        }
+      });
+
       const isAnyUploading = Object.values(window.isUploadingMap).some(status => status === true);
       if (!isAnyUploading) {
         renderProducts();
       }
+      renderCartUI();
     });
+
+    // Cart Actions (Live Display Stock Decrease on Card)
+    window.addToCart = function(productId) {
+      const product = productsList.find(p => p.id === productId);
+      if (!product) return;
+      const maxStock = parseStockNumber(product.stock);
+      const currentQty = cartState[productId] || 0;
+
+      if (maxStock <= 0) {
+        alert("ទំនិញនេះអស់ពីស្តុកហើយ!");
+        return;
+      }
+      if (currentQty >= maxStock) {
+        alert(`អាចដាក់ចូលកន្ត្រកបានត្រឹម ${maxStock} ${product.unit || ""} ប៉ុណ្ណោះ!`);
+        return;
+      }
+
+      cartState[productId] = currentQty + 1;
+      renderProducts();
+      renderCartUI();
+    };
+
+    window.changeCartQty = function(productId, delta) {
+      const product = productsList.find(p => p.id === productId);
+      if (!product) return;
+      const maxStock = parseStockNumber(product.stock);
+      const currentQty = cartState[productId] || 0;
+      const nextQty = currentQty + delta;
+
+      if (nextQty <= 0) {
+        delete cartState[productId];
+      } else if (nextQty > maxStock) {
+        alert(`មានក្នុងស្តុកត្រឹម ${maxStock} ${product.unit || ""} ប៉ុណ្ណោះ!`);
+        cartState[productId] = maxStock;
+      } else {
+        cartState[productId] = nextQty;
+      }
+
+      renderProducts();
+      renderCartUI();
+    };
+
+    window.removeFromCart = function(productId) {
+      delete cartState[productId];
+      renderProducts();
+      renderCartUI();
+    };
+
+    function renderCartUI() {
+      const floatingBar = document.getElementById("floating-cart-bar");
+      const badgeCountElem = document.getElementById("cart-badge-count");
+      const floatingTotalElem = document.getElementById("cart-floating-total");
+      const modalTotalElem = document.getElementById("cart-modal-total");
+      const itemsContainer = document.getElementById("cart-items-container");
+
+      let totalItemsCount = 0;
+      let totalAmountRiel = 0;
+      let itemsHtml = "";
+
+      Object.keys(cartState).forEach((pid) => {
+        const qty = cartState[pid];
+        const product = productsList.find(p => p.id === pid);
+        if (!product || qty <= 0) return;
+
+        const unitPrice = parsePriceNumber(product.price);
+        const subtotal = unitPrice * qty;
+        const images = product.images && product.images.length > 0 ? product.images : ["https://via.placeholder.com/150"];
+        const thumbSrc = images[window.activeImgIndices[pid] || 0] || images[0];
+        const unitLabel = product.unit || "";
+
+        totalItemsCount += qty;
+        totalAmountRiel += subtotal;
+
+        itemsHtml += `
+          <div class="flex items-center justify-between gap-2 bg-gray-50 border rounded-xl p-2">
+            <img src="${thumbSrc}" class="w-12 h-14 rounded-lg object-cover border shrink-0">
+            <div class="flex-1 min-w-0">
+              <div class="font-bold text-gray-800 truncate">${escapeHtml(product.note || "ម៉ូតសំលៀកបំពាក់")}</div>
+              <div class="text-[11px] text-gray-500">${formatRiel(unitPrice)} / ${escapeHtml(unitLabel)}</div>
+              <div class="font-bold text-red-600 text-xs mt-0.5">${formatRiel(subtotal)}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="changeCartQty('${pid}', -1)" class="w-6 h-6 rounded bg-gray-200 hover:bg-gray-300 font-bold text-gray-800">-</button>
+              <span class="w-7 text-center font-bold text-xs">${qty}</span>
+              <button type="button" onclick="changeCartQty('${pid}', 1)" class="w-6 h-6 rounded bg-blue-600 hover:bg-blue-700 font-bold text-white">+</button>
+              <button type="button" onclick="removeFromCart('${pid}')" class="ml-1 text-red-500 hover:text-red-700 px-1">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      if (totalItemsCount > 0) {
+        floatingBar.classList.remove("hidden");
+        badgeCountElem.innerText = totalItemsCount;
+        floatingTotalElem.innerText = formatRiel(totalAmountRiel);
+        modalTotalElem.innerText = formatRiel(totalAmountRiel);
+        itemsContainer.innerHTML = itemsHtml;
+      } else {
+        floatingBar.classList.add("hidden");
+        modalTotalElem.innerText = formatRiel(0);
+        itemsContainer.innerHTML = `<div class="text-center text-gray-400 py-6">មិនទាន់មានទំនិញក្នុងកន្ត្រកនៅឡើយទេ</div>`;
+      }
+    }
+
+    window.openCartModal = function() {
+      if (Object.keys(cartState).length === 0) {
+        alert("សូមជ្រើសរើសទំនិញដាក់ចូលកន្ត្រកជាមុនសិន!");
+        return;
+      }
+      renderCartUI();
+      document.getElementById("cart-modal").classList.remove("hidden");
+    };
+
+    window.closeCartModal = function() {
+      document.getElementById("cart-modal").classList.add("hidden");
+    };
+
+    window.copyAccountNumber = function() {
+      navigator.clipboard?.writeText(PAYMENT_INFO.accountNo).then(() => {
+        alert(`បានចម្លងលេខគណនី៖ ${PAYMENT_INFO.accountNo}`);
+      }).catch(() => {
+        alert(`លេខគណនី៖ ${PAYMENT_INFO.accountNo}`);
+      });
+    };
+
+    window.handleSlipPreview = function(inputEl) {
+      const file = inputEl.files && inputEl.files[0] ? inputEl.files[0] : null;
+      slipFile = file;
+      const wrap = document.getElementById("slip-preview-wrap");
+      const img = document.getElementById("slip-preview-img");
+      if (file) {
+        img.src = URL.createObjectURL(file);
+        wrap.classList.remove("hidden");
+      } else {
+        img.src = "";
+        wrap.classList.add("hidden");
+      }
+    };
+
+    async function copyTextToClipboard(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {
+        // Fallback below
+      }
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function openCustomerChatChannel(channel) {
+      const targetUrl = channel === "messenger" ? SHOP_MESSENGER_CHAT_URL : SHOP_TELEGRAM_CHAT_URL;
+      if (!targetUrl) return;
+      if (tgApp && channel === "telegram" && targetUrl.startsWith("https://t.me/")) {
+        tgApp.openTelegramLink(targetUrl);
+      } else {
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    async function sendOrderToTelegramGroup(orderSummaryText, committedItems, fileObj) {
+      if (
+        !TELEGRAM_BOT_TOKEN ||
+        !TELEGRAM_GROUP_CHAT_ID ||
+        TELEGRAM_BOT_TOKEN === "YOUR_BOT_TOKEN_HERE" ||
+        TELEGRAM_GROUP_CHAT_ID === "YOUR_GROUP_CHAT_ID_HERE"
+      ) {
+        console.warn("Telegram Bot Token or Group Chat ID is not configured yet.");
+        return false;
+      }
+
+      // 1. ផ្ញើសារវិក្កយបត្រ Order ពេញលេញជាមុន
+      const msgRes = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: TELEGRAM_GROUP_CHAT_ID,
+          text: orderSummaryText,
+          parse_mode: "HTML",
+          disable_web_page_preview: true
+        })
+      });
+      const msgData = await msgRes.json();
+      if (!msgData.ok) {
+        throw new Error(msgData.description || "Telegram sendMessage failed");
+      }
+
+      // 2. រៀបចំរូបភាពខោអាវដែលបានកម្ម៉ង់ទាំងអស់ (ទុក 1 កន្លែងសម្រាប់ Slip បើមាន)
+      const mediaItems = [];
+      const maxProductPhotos = fileObj ? 9 : 10;
+
+      committedItems.slice(0, maxProductPhotos).forEach(({ product, qty, imgUrl }, index) => {
+        if (imgUrl && !imgUrl.includes("placeholder.com")) {
+          const unitLabel = product.unit || "";
+          const captionText = `👕 ម៉ូតទី ${index + 1}: ${product.note || "សំលៀកបំពាក់"} | ចំនួន: ${qty} ${unitLabel} (${formatRiel(parsePriceNumber(product.price))}/${unitLabel})`;
+          mediaItems.push({
+            type: "photo",
+            media: imgUrl,
+            caption: captionText.slice(0, 1024)
+          });
+        }
+      });
+
+      // 3. ផ្ញើ Album រូបភាពខោអាវ + រូប Slip ចូល Group
+      if (mediaItems.length > 0 || fileObj) {
+        const formData = new FormData();
+        formData.append("chat_id", TELEGRAM_GROUP_CHAT_ID);
+
+        if (fileObj) {
+          formData.append("slip_photo", fileObj);
+          mediaItems.push({
+            type: "photo",
+            media: "attach://slip_photo",
+            caption: "💳 រូបភាពវិក្កយបត្រផ្ទេរប្រាក់ (Slip)"
+          });
+        }
+
+        if (mediaItems.length === 1) {
+          const single = mediaItems[0];
+          if (fileObj && single.media === "attach://slip_photo") {
+            const singleForm = new FormData();
+            singleForm.append("chat_id", TELEGRAM_GROUP_CHAT_ID);
+            singleForm.append("photo", fileObj);
+            singleForm.append("caption", single.caption);
+            await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto`, {
+              method: "POST",
+              body: singleForm
+            });
+          } else {
+            await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                chat_id: TELEGRAM_GROUP_CHAT_ID,
+                photo: single.media,
+                caption: single.caption
+              })
+            });
+          }
+        } else {
+          formData.append("media", JSON.stringify(mediaItems));
+          const mediaRes = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMediaGroup`, {
+            method: "POST",
+            body: formData
+          });
+          const mediaData = await mediaRes.json();
+          if (!mediaData.ok) {
+            console.error("Telegram sendMediaGroup warning:", mediaData);
+          }
+        }
+      }
+
+      return true;
+    }
+
+    window.submitOrder = async function(channel = "telegram") {
+      const formEl = document.getElementById("checkout-form");
+      if (formEl && !formEl.reportValidity()) {
+        return;
+      }
+
+      const cartEntries = Object.entries(cartState).filter(([, qty]) => qty > 0);
+      if (cartEntries.length === 0) {
+        alert("កន្ត្រកទំនិញទទេ!");
+        return;
+      }
+
+      const custName = document.getElementById("cust-name").value.trim();
+      const custPhone = document.getElementById("cust-phone").value.trim();
+      const custLocation = document.getElementById("cust-location").value.trim();
+      const custNote = document.getElementById("cust-note").value.trim();
+
+      const tgBtn = document.getElementById("submit-tg-btn");
+      const msgBtn = document.getElementById("submit-msg-btn");
+      const tgText = document.getElementById("submit-tg-text");
+      const msgText = document.getElementById("submit-msg-text");
+
+      tgBtn.disabled = true;
+      msgBtn.disabled = true;
+      if (channel === "messenger") {
+        msgText.innerText = "កំពុងផ្ញើ...";
+      } else {
+        tgText.innerText = "កំពុងផ្ញើ...";
+      }
+
+      try {
+        // 1. ពិនិត្យ និងកាត់ស្តុកតាម Transaction
+        const committedItems = [];
+        const insufficientItems = [];
+
+        for (const [pid, requestedQty] of cartEntries) {
+          const product = productsList.find(p => p.id === pid);
+          const stockRef = ref(db, `products/${pid}/stock`);
+
+          const txResult = await runTransaction(stockRef, (currentStock) => {
+            const avail = parseStockNumber(currentStock);
+            if (avail < requestedQty) {
+              return;
+            }
+            return avail - requestedQty;
+          });
+
+          if (txResult.committed) {
+            const prodImages = product && product.images && product.images.length > 0 ? product.images : [];
+            const selectedImg = prodImages[window.activeImgIndices[pid] || 0] || prodImages[0] || "";
+            committedItems.push({
+              product: product || { id: pid, note: "ម៉ូតសំលៀកបំពាក់", price: 0, unit: "" },
+              qty: requestedQty,
+              imgUrl: selectedImg
+            });
+          } else {
+            const latestSnap = await new Promise((resolve) => {
+              onValue(stockRef, (s) => resolve(s), { onlyOnce: true });
+            });
+            const latestAvail = parseStockNumber(latestSnap.val());
+            insufficientItems.push({
+              name: product?.note || pid,
+              requested: requestedQty,
+              available: latestAvail,
+              unit: product?.unit || ""
+            });
+          }
+        }
+
+        if (insufficientItems.length > 0) {
+          for (const item of committedItems) {
+            const rollbackRef = ref(db, `products/${item.product.id}/stock`);
+            await runTransaction(rollbackRef, (cur) => parseStockNumber(cur) + item.qty);
+          }
+
+          const msgLines = insufficientItems.map(
+            (i) => `- ${i.name}: កម្ម៉ង់ ${i.requested} ${i.unit} តែស្តុកពិតនៅសល់ ${i.available} ${i.unit}`
+          );
+          alert(`ស្តុកមិនគ្រប់គ្រាន់សម្រាប់ការបញ្ជាទិញនេះទេ៖\n${msgLines.join("\n")}\n\nសូមកែសម្រួលចំនួនក្នុងកន្ត្រកម្តងទៀត។`);
+          return;
+        }
+
+        // 2. បង្កើត Order ក្នុង Firebase និងរៀបចំអត្ថបទ Order
+        const nowTs = Date.now();
+        const orderCode = `MR-${String(nowTs).slice(-6)}`;
+        const createdAt = new Date(nowTs).toLocaleString("km-KH");
+        const channelLabel = channel === "messenger" ? "Facebook Messenger" : "Telegram";
+        let grandTotal = 0;
+        const linesText = [];
+        const plainLinesText = [];
+
+        const orderItemsPayload = committedItems.map(({ product, qty, imgUrl }, idx) => {
+          const unitPrice = parsePriceNumber(product.price);
+          const subtotal = unitPrice * qty;
+          const unitLabel = product.unit || "";
+          grandTotal += subtotal;
+          const safeNote = escapeHtml(product.note || "ម៉ូត");
+          const safeUnit = escapeHtml(unitLabel);
+          const imgLinkHtml = imgUrl && !imgUrl.includes("placeholder.com") ? ` (<a href="${imgUrl}">មើលរូប</a>)` : "";
+          linesText.push(`${idx + 1}. <b>${safeNote}</b>: ${qty} ${safeUnit} × ${formatRiel(unitPrice)} = ${formatRiel(subtotal)}${imgLinkHtml}`);
+          plainLinesText.push(`${idx + 1}. ${product.note || "ម៉ូត"}: ${qty} ${unitLabel} × ${formatRiel(unitPrice)} = ${formatRiel(subtotal)}`);
+          return {
+            productId: product.id,
+            note: product.note || "",
+            unit: unitLabel,
+            unitPrice,
+            qty,
+            subtotal,
+            imageUrl: imgUrl
+          };
+        });
+
+        const orderRecord = {
+          orderCode,
+          timestamp: nowTs,
+          createdAt,
+          status: "រង់ចាំពិនិត្យ",
+          channel,
+          customerName: custName,
+          customerPhone: custPhone,
+          customerLocation: custLocation,
+          customerNote: custNote,
+          hasSlip: Boolean(slipFile),
+          totalRiel: grandTotal,
+          items: orderItemsPayload,
+          source: tgApp && tgApp.initData ? "telegram_mini_app" : "web"
+        };
+
+        const newOrderRef = push(ref(db, "orders"));
+        await set(newOrderRef, orderRecord);
+
+        // 3. ផ្ញើទាំងអត្ថបទ Order និងរូបភាពខោអាវ + Slip ចូល Telegram Group របស់ហាង
+        const telegramMessage = [
+          `🛍️ <b>ការបញ្ជាទិញថ្មី — ម៉ារីយ៉ា បោះដុំ</b>`,
+          `🧾 លេខកូដ: <code>${escapeHtml(orderCode)}</code>`,
+          `📲 បណ្តាញអតិថិជនជ្រើស: <b>${escapeHtml(channelLabel)}</b>`,
+          `🕒 ម៉ោង: ${escapeHtml(createdAt)}`,
+          `👤 ឈ្មោះ/ហាង: ${escapeHtml(custName)}`,
+          `📞 ទូរសព្ទ: ${escapeHtml(custPhone)}`,
+          `📍 ទីតាំង/ដឹកជញ្ជូន: ${escapeHtml(custLocation)}`,
+          custNote ? `📝 កំណត់ចំណាំ: ${escapeHtml(custNote)}` : null,
+          `💳 ស្ថានភាព Slip: ${slipFile ? "✅ បានភ្ជាប់រូប Slip" : "⏳ មិនទាន់ភ្ជាប់ Slip"}`,
+          `--------------------`,
+          `📦 <b>បញ្ជីទំនិញ:</b>`,
+          ...linesText,
+          `--------------------`,
+          `💰 <b>សរុបទាំងអស់: ${formatRiel(grandTotal)}</b>`
+        ].filter(Boolean).join("\n");
+
+        let tgSent = false;
+        try {
+          tgSent = await sendOrderToTelegramGroup(telegramMessage, committedItems, slipFile);
+        } catch (tgErr) {
+          console.error("Error sending order to Telegram group:", tgErr);
+        }
+
+        // 4. ចម្លងអត្ថបទ Order ទុកជាស្រេច ហើយបើក Telegram ឬ Messenger របស់ហាង
+        const customerShareText = [
+          `ការបញ្ជាទិញថ្មី — ម៉ារីយ៉ា បោះដុំ`,
+          `លេខកូដ: ${orderCode}`,
+          `ឈ្មោះ/ហាង: ${custName}`,
+          `ទូរសព្ទ: ${custPhone}`,
+          `ទីតាំង/ដឹកជញ្ជូន: ${custLocation}`,
+          custNote ? `កំណត់ចំណាំ: ${custNote}` : null,
+          `--- បញ្ជីទំនិញ ---`,
+          ...plainLinesText,
+          `សរុបទាំងអស់: ${formatRiel(grandTotal)}`
+        ].filter(Boolean).join("\n");
+
+        const copied = await copyTextToClipboard(customerShareText);
+        openCustomerChatChannel(channel);
+
+        // Clear Cart & Slip
+        cartState = {};
+        slipFile = null;
+        document.getElementById("slip-file-input").value = "";
+        document.getElementById("slip-preview-wrap").classList.add("hidden");
+        document.getElementById("slip-preview-img").src = "";
+        document.getElementById("cust-note").value = "";
+
+        closeCartModal();
+        renderProducts();
+        renderCartUI();
+
+        alert(
+          `បញ្ជាទិញជោគជ័យ! លេខកូដ៖ ${orderCode}\n` +
+          (tgSent ? `បានផ្ញើ Order${orderRecord.hasSlip ? " និងរូប Slip" : ""} ចូលក្រុមហាងរួចរាល់។\n` : "") +
+          (copied ? `បានចម្លងព័ត៌មាន Order ទុករួចហើយ — អ្នកអាចចុច Paste ក្នុង ${channelLabel} ដើម្បីផ្ញើទៅហាងបន្ថែមបាន។` : `សូមផ្ញើព័ត៌មាន Order បន្ថែមតាម ${channelLabel} របស់ហាង។`)
+        );
+      } catch (err) {
+        console.error("Order submission error:", err);
+        alert("មានបញ្ហាក្នុងការបញ្ជាទិញ: " + (err && err.message ? err.message : err));
+      } finally {
+        tgBtn.disabled = false;
+        msgBtn.disabled = false;
+        tgText.innerText = "ផ្ញើតាម Telegram";
+        msgText.innerText = "ផ្ញើតាម Messenger";
+      }
+    };
 
     // មុខងាររំកិល Product ឡើងលើ ឬ ចុះក្រោម សម្រាប់ Admin
     window.moveProduct = async function(productId, direction) {
@@ -239,21 +1087,15 @@
       const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
       if (targetIndex < 0 || targetIndex >= visibleList.length) return;
 
-      const currentItem = visibleList[currentIndex];
-      const targetItem = visibleList[targetIndex];
-
-      // កំណត់លំដាប់ជាក់ស្តែងសម្រាប់រាល់ item ក្នុងបញ្ជីបច្ចុប្បន្ន ដើម្បីកុំឱ្យមានលេខជាន់គ្នា
       const orderedIds = visibleList.map(p => p.id);
       const temp = orderedIds[currentIndex];
       orderedIds[currentIndex] = orderedIds[targetIndex];
       orderedIds[targetIndex] = temp;
 
-      // រក្សា base sortOrder នៃ group ដែលកំពុងបង្ហាញ
       const minOrder = Math.min(...visibleList.map(p => p.sortOrder ?? 0));
       const updatesObj = {};
       orderedIds.forEach((id, idx) => {
-        const newOrder = minOrder + idx;
-        updatesObj[`products/${id}/sortOrder`] = newOrder;
+        updatesObj[`products/${id}/sortOrder`] = minOrder + idx;
       });
 
       try {
@@ -305,6 +1147,11 @@
         const isFirst = idx === 0;
         const isLast = idx === filtered.length - 1;
 
+        const rawStock = parseStockNumber(p.stock);
+        const inCartQty = cartState[p.id] || 0;
+        const displayRemainingStock = Math.max(0, rawStock - inCartQty);
+        const unitText = p.unit || "";
+
         let thumbnailsHTML = '';
         if (images.length > 1) {
           thumbnailsHTML = `
@@ -321,6 +1168,21 @@
           `;
         }
 
+        const cartControlHTML = inCartQty === 0
+          ? `
+            <button type="button" onclick="addToCart('${p.id}')" ${displayRemainingStock <= 0 ? 'disabled' : ''} class="w-full py-1.5 px-2 rounded-lg font-bold text-[11px] flex items-center justify-center gap-1 transition ${displayRemainingStock > 0 ? 'bg-blue-600 hover:bg-blue-700 text-white active:scale-95' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}">
+              <i class="fa-solid fa-cart-plus"></i>
+              <span>${displayRemainingStock > 0 ? `ដាក់កន្ត្រក (${unitText})` : 'អស់ស្តុក'}</span>
+            </button>
+          `
+          : `
+            <div class="w-full flex items-center justify-between bg-blue-50 border border-blue-300 rounded-lg px-1.5 py-1">
+              <button type="button" onclick="changeCartQty('${p.id}', -1)" class="w-6 h-6 rounded bg-white border border-blue-200 text-blue-700 font-bold text-xs flex items-center justify-center hover:bg-blue-100">-</button>
+              <span class="font-bold text-[11px] text-blue-900 truncate px-1">${inCartQty} (${unitText})</span>
+              <button type="button" onclick="changeCartQty('${p.id}', 1)" ${displayRemainingStock <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded bg-blue-600 text-white font-bold text-xs flex items-center justify-center hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed">+</button>
+            </div>
+          `;
+
         htmlContent += `
           <div class="bg-white p-2 rounded-xl border relative flex flex-col items-center shadow-sm">
             ${window.isAdmin ? `
@@ -330,7 +1192,7 @@
               </div>
               <button onclick="deleteProduct('${p.id}')" ${isCardUploading ? 'disabled' : ''} class="absolute top-1 right-1 bg-red-100 text-red-500 rounded-full w-6 h-6 flex items-center justify-center font-bold text-xs z-10 disabled:opacity-50">✕</button>
             ` : ''}
-            
+
             <div class="relative group cursor-pointer w-full flex flex-col items-center">
               <div class="relative w-full flex justify-center" onclick="openImageModal('${p.id}')">
                 <img src="${currentImgSrc}" class="w-28 h-36 object-cover rounded-lg">
@@ -369,8 +1231,8 @@
                   <div class="flex items-center gap-0.5"><input type="text" value="${p.price}" onchange="updateProduct('${p.id}', 'price', this.value)" class="border text-center w-12 rounded"> ៛</div>
                   <input type="text" value="${p.note}" onchange="updateProduct('${p.id}', 'note', this.value)" class="border text-center w-12 rounded">
                 ` : `
-                  <span class="font-bold text-sm">${p.price} ៛</span>
-                  <span class="border px-1.5 py-0.5 rounded bg-gray-50 text-gray-600">${p.note}</span>
+                  <span class="font-bold text-sm text-red-600">${p.price} ៛</span>
+                  <span class="border px-1.5 py-0.5 rounded bg-gray-50 text-gray-600 truncate max-w-[85px]">${p.note}</span>
                 `}
               </div>
 
@@ -380,8 +1242,12 @@
                   <input type="number" value="${p.stock}" onchange="updateProduct('${p.id}', 'stock', this.value)" class="border text-center w-14 rounded text-sm py-0.5">
                   <input type="text" value="${p.unit}" onchange="updateProduct('${p.id}', 'unit', this.value)" class="border text-center w-10 rounded text-sm py-0.5">
                 ` : `
-                  <span>មាន: ${p.stock} ${p.unit}</span>
+                  <span>មាន: <strong class="${displayRemainingStock > 0 ? 'text-gray-800' : 'text-red-600'}">${displayRemainingStock}</strong> ${unitText}</span>
                 `}
+              </div>
+
+              <div class="pt-0.5">
+                ${cartControlHTML}
               </div>
             </div>
           </div>
@@ -428,7 +1294,7 @@
           uploadTextElem.innerText = ` Upload (${i + 1}/${files.length})...`;
         }
         const file = files[i];
-        
+
         const formData = new FormData();
         formData.append("file", file);
         formData.append("upload_preset", CLOUDINARY_PRESET);
@@ -465,7 +1331,7 @@
       if (window.isUploadingMap[id]) return;
       const product = productsList.find(p => p.id === id);
       if (!product || !product.images) return;
-      
+
       if (confirm("តើអ្នកប្រាកដថាចង់លុបរូបភាពនេះចេញមែនទេ?")) {
         let updatedImages = product.images.filter((_, idx) => idx !== imgIdx);
         if (updatedImages.length === 0) {
@@ -509,7 +1375,8 @@
     };
 
     window.updateProduct = function(id, field, value) {
-      update(ref(db, `products/${id}`), { [field]: value });
+      const finalValue = field === 'stock' ? (parseInt(value, 10) || 0) : value;
+      update(ref(db, `products/${id}`), { [field]: finalValue });
     };
 
     window.handleAuthAction = function() {
@@ -539,7 +1406,7 @@
           closeModal();
           alert("Login ជា Admin ជោគជ័យ!");
         })
-        .catch((error) => {
+        .catch(() => {
           alert("Email ឬ ពាក្យសម្ងាត់ មិនត្រឹមត្រូវឡើយ!");
         })
         .finally(() => {
@@ -601,7 +1468,6 @@
       updateModalImage();
     };
 
-    // មុខងារ Download រូបភាពចូលទូរស័ព្ទ/កុំព្យូទ័រ
     window.downloadModalImage = async function() {
       const product = productsList.find(p => p.id === currentModalProductId);
       if (!product || !product.images) return;
@@ -626,7 +1492,6 @@
         document.body.removeChild(link);
         URL.revokeObjectURL(blobUrl);
       } catch (err) {
-        // ប្រសិនបើ Browser ខ្លះរារាំង CORS ឱ្យបើករូបភាពផ្ទាល់ដើម្បី Save
         window.open(imgUrl, "_blank");
       } finally {
         iconElem.classList.remove("hidden");
